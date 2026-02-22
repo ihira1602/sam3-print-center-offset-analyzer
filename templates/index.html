@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SAM3 Print Offset Analyzer</title>
+  <style>
+    :root {
+      --bg: #f3f5ef;
+      --panel: #ffffff;
+      --ink: #17231f;
+      --accent: #155e63;
+      --muted: #4a5a55;
+      --border: #c9d4cf;
+    }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at 10% 0%, #dde7df 0%, var(--bg) 55%);
+      color: var(--ink);
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    }
+    .container {
+      max-width: 980px;
+      margin: 24px auto;
+      padding: 0 16px;
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 7px 24px rgba(0, 0, 0, 0.05);
+    }
+    h1 {
+      margin: 0 0 10px;
+      font-size: 1.5rem;
+      letter-spacing: 0.02em;
+    }
+    .sub {
+      margin: 0 0 16px;
+      color: var(--muted);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    label {
+      font-size: 0.9rem;
+      font-weight: 600;
+      display: block;
+      margin-bottom: 6px;
+    }
+    input[type="text"], input[type="number"], input[type="file"] {
+      width: 100%;
+      box-sizing: border-box;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px;
+      font-size: 0.95rem;
+      background: #fff;
+    }
+    .full {
+      grid-column: 1 / -1;
+    }
+    button {
+      margin-top: 8px;
+      border: none;
+      border-radius: 9px;
+      padding: 10px 16px;
+      font-weight: 700;
+      background: var(--accent);
+      color: #fff;
+      cursor: pointer;
+    }
+    .result-wrap {
+      margin-top: 16px;
+    }
+    @media (max-width: 760px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="panel">
+      <h1>SAM3 Print Offset Analyzer</h1>
+      <p class="sub">Measure how far the print center is from the snack center.</p>
+
+      <form action="/analyze" method="post" enctype="multipart/form-data">
+        <div class="grid">
+          <div class="full">
+            <label for="image">Image</label>
+            <input id="image" name="image" type="file" accept="image/*" required>
+          </div>
+
+          <div>
+            <label for="snack_prompt">SAM3 prompt for snack</label>
+            <input id="snack_prompt" name="snack_prompt" type="text" value="round cookie">
+          </div>
+
+          <div>
+            <label for="print_prompt">SAM3 prompt for print</label>
+            <input id="print_prompt" name="print_prompt" type="text" value="printed logo">
+          </div>
+
+          <div>
+            <label for="snack_diameter_mm">Snack diameter (mm, optional)</label>
+            <input id="snack_diameter_mm" name="snack_diameter_mm" type="number" step="0.01" min="0">
+          </div>
+
+          <div style="display:flex;align-items:end;gap:10px;">
+            <label style="margin:0;font-weight:500;">
+              <input type="checkbox" name="use_sam3" {% if use_sam3 %}checked{% endif %}>
+              Use SAM3 first (fallback to OpenCV)
+            </label>
+          </div>
+        </div>
+
+        <button type="submit">Analyze</button>
+      </form>
+
+      {% if error %}
+        <div style="margin-top:10px;padding:10px;border:1px solid #ef9a9a;border-radius:10px;background:#ffebee;color:#7f1d1d;">
+          {{ error }}
+        </div>
+      {% endif %}
+
+      {% if overlay_uri %}
+        <div class="result-wrap" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start;">
+          <div>
+            <img src="{{ overlay_uri }}" alt="overlay" style="max-width:100%;border-radius:12px;border:1px solid #c9d4cf;">
+          </div>
+          <div>
+            <h3 style="margin:0 0 8px;">Offset Result</h3>
+            <p style="margin:4px 0;">dx: <strong>{{ dx }} px</strong></p>
+            <p style="margin:4px 0;">dy: <strong>{{ dy }} px</strong></p>
+            <p style="margin:4px 0;">distance: <strong>{{ '%.2f'|format(dist_px) }} px</strong></p>
+            {% if dist_mm is not none %}
+            <p style="margin:4px 0;">distance: <strong>{{ '%.2f'|format(dist_mm) }} mm</strong></p>
+            {% endif %}
+            <p style="margin:10px 0 0;color:#4a5a55;">mode: {{ 'SAM3 + fallback' if use_sam3 else 'OpenCV only' }}</p>
+          </div>
+        </div>
+      {% endif %}
+
+      {% if notes %}
+        <div style="margin-top:10px;padding:10px;border:1px solid #ffe082;border-radius:10px;background:#fff8e1;color:#7a5d00;">
+          {% for note in notes %}
+            <div>{{ note }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,9 @@
+Flask>=3.0.0,<4.0.0
+numpy>=1.26.0,<2.4.0
+opencv-python>=4.9.0
+Pillow>=10.0.0
+
+# SAM3 path (optional but recommended)
+sam3>=0.1.2
+torch>=2.7.0
+torchvision>=0.22.0
